@@ -48,6 +48,13 @@
 ### 7. 🎞️ Frame-by-Frame 2D Animation Dock
 - Collapsible bottom timeline with play/pause looping, FPS control (6, 12, 24 FPS), frame duplication, and ghosted **onion-skinning**.
 
+### 8. 🖼️ Floating Reference Companion Window
+- **Draggable & Resizable:** Retro-arcade companion window floatable anywhere over the canvas.
+- **Image Import:** Load any local reference photo, moodboard, or color study.
+- **Built-in Presets:** Includes a stylized **Fashion Croquis Silhouette** and a curated **Arcade Color Harmony Palette**.
+- **Click-to-Eyedrop:** Tap anywhere on the reference image to sample that color directly into your active brush!
+- **Live Canvas Minimap:** Switch to the `MINIMAP` tab to observe a real-time scaled-down overview of your full multi-layer composition while zoomed in.
+
 ---
 
 ## 📚 Complete Project Documentation Index

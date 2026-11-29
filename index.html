@@ -47,6 +47,11 @@
         <span class="btn-icon">🖌️</span> BRUSH LAB
       </button>
 
+      <!-- Reference Companion Window Toggle -->
+      <button id="ref-window-btn" class="retro-btn" title="Toggle Reference Window (R)">
+        <span class="btn-icon">🖼️</span> REFERENCE
+      </button>
+
       <!-- Font Switcher -->
       <button id="font-toggle-btn" class="retro-btn" title="Toggle Swiss / 8-Bit Typography">
         <span class="btn-icon">🔤</span> <span id="font-label">HELVETICA</span>
@@ -242,6 +247,54 @@
       <button class="shape-btn" data-shape="line">╱ LINE</button>
       <button class="shape-btn" data-shape="star">★ STAR</button>
       <button class="shape-btn" data-shape="lasso">➰ LASSO</button>
+    </div>
+
+    <!-- Floating Reference Companion Window -->
+    <div id="reference-window" class="reference-floating-window hidden">
+      <div class="ref-window-header" id="ref-window-header">
+        <div class="ref-title-left">
+          <span>🖼️</span>
+          <span>REFERENCE COMPANION</span>
+        </div>
+        <div class="ref-window-actions">
+          <button id="ref-min-btn" class="ref-header-btn" title="Minimize">_</button>
+          <button id="ref-close-btn" class="ref-header-btn close" title="Close">×</button>
+        </div>
+      </div>
+
+      <div class="ref-toolbar">
+        <div class="ref-tabs">
+          <button class="ref-tab active" data-ref-tab="image">IMAGE</button>
+          <button class="ref-tab" data-ref-tab="canvas">MINIMAP</button>
+        </div>
+        <label class="ref-import-label" title="Upload local image">
+          📁 IMPORT
+          <input type="file" id="ref-file-input" accept="image/*" style="display:none;">
+        </label>
+      </div>
+
+      <div class="ref-body">
+        <!-- Image View -->
+        <div id="ref-image-view" class="ref-view-content">
+          <canvas id="ref-image-canvas"></canvas>
+          <div id="ref-empty-state" class="ref-placeholder">
+            <p>📷 No image loaded</p>
+            <div class="ref-presets">
+              <button class="choice-chip small" id="load-croquis-preset">CROQUIS</button>
+              <button class="choice-chip small" id="load-palette-preset">PALETTE</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Canvas Minimap View -->
+        <div id="ref-canvas-view" class="ref-view-content hidden">
+          <canvas id="ref-minimap-canvas"></canvas>
+        </div>
+      </div>
+
+      <div class="ref-footer">
+        <span id="ref-status-text">Click image to sample color (Eyedropper)</span>
+      </div>
     </div>
 
     <!-- Zoom & Spring Indicator Pill -->
@@ -443,6 +496,10 @@
         drawCtx.drawImage(layer.buffer, 0, 0);
         drawCtx.restore();
       });
+
+      if (typeof updateMinimap === 'function') {
+        updateMinimap();
+      }
     }
 
     function renderLayersList() {
@@ -1448,13 +1505,248 @@
       }
     });
 
+    // =========================================================================
+    // FLOATING REFERENCE COMPANION WINDOW ENGINE
+    // =========================================================================
+    const refWindow = document.getElementById('reference-window');
+    const refWindowBtn = document.getElementById('ref-window-btn');
+    const refCloseBtn = document.getElementById('ref-close-btn');
+    const refMinBtn = document.getElementById('ref-min-btn');
+    const refHeader = document.getElementById('ref-window-header');
+    const refTabs = document.querySelectorAll('.ref-tab');
+    const refImageView = document.getElementById('ref-image-view');
+    const refCanvasView = document.getElementById('ref-canvas-view');
+    const refFileInput = document.getElementById('ref-file-input');
+    const refImageCanvas = document.getElementById('ref-image-canvas');
+    const refMinimapCanvas = document.getElementById('ref-minimap-canvas');
+    const refEmptyState = document.getElementById('ref-empty-state');
+    const refStatusText = document.getElementById('ref-status-text');
+
+    const refImgCtx = refImageCanvas.getContext('2d');
+    const refMiniCtx = refMinimapCanvas.getContext('2d');
+
+    let activeRefTab = 'image';
+    let isDraggingRef = false;
+    let refDragOffset = { x: 0, y: 0 };
+
+    function toggleReferenceWindow() {
+      refWindow.classList.toggle('hidden');
+      if (!refWindow.classList.contains('hidden') && activeRefTab === 'canvas') {
+        updateMinimap();
+      }
+    }
+
+    if (refWindowBtn) refWindowBtn.addEventListener('click', toggleReferenceWindow);
+    if (refCloseBtn) refCloseBtn.addEventListener('click', () => refWindow.classList.add('hidden'));
+    if (refMinBtn) refMinBtn.addEventListener('click', () => refWindow.classList.toggle('minimized'));
+
+    // Draggable Window Header
+    refHeader.addEventListener('mousedown', (e) => {
+      if (e.target.tagName === 'BUTTON') return;
+      isDraggingRef = true;
+      const rect = refWindow.getBoundingClientRect();
+      refDragOffset = {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      };
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDraggingRef) return;
+      const vRect = viewport.getBoundingClientRect();
+      let left = e.clientX - vRect.left - refDragOffset.x;
+      let top = e.clientY - vRect.top - refDragOffset.y;
+
+      left = Math.max(10, Math.min(width - 150, left));
+      top = Math.max(10, Math.min(height - 40, top));
+
+      refWindow.style.left = `${left}px`;
+      refWindow.style.top = `${top}px`;
+      refWindow.style.right = 'auto';
+    });
+
+    window.addEventListener('mouseup', () => { isDraggingRef = false; });
+
+    // Tab Switching
+    refTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        refTabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        activeRefTab = tab.dataset.refTab;
+
+        if (activeRefTab === 'image') {
+          refImageView.classList.remove('hidden');
+          refCanvasView.classList.add('hidden');
+          refStatusText.textContent = 'Click image to sample color (Eyedropper)';
+        } else {
+          refImageView.classList.add('hidden');
+          refCanvasView.classList.remove('hidden');
+          refStatusText.textContent = 'Live canvas minimap overview';
+          updateMinimap();
+        }
+      });
+    });
+
+    // Local File Import
+    refFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        const img = new Image();
+        img.onload = () => {
+          renderRefImage(img);
+        };
+        img.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function renderRefImage(img) {
+      refEmptyState.style.display = 'none';
+      const maxW = 270;
+      const maxH = 190;
+      let w = img.width;
+      let h = img.height;
+
+      const scale = Math.min(maxW / w, maxH / h);
+      refImageCanvas.width = Math.round(w * scale);
+      refImageCanvas.height = Math.round(h * scale);
+
+      refImgCtx.clearRect(0, 0, refImageCanvas.width, refImageCanvas.height);
+      refImgCtx.drawImage(img, 0, 0, refImageCanvas.width, refImageCanvas.height);
+      refStatusText.textContent = `Loaded (${w}x${h}px) • Click anywhere to Eyedrop color!`;
+    }
+
+    // Preset: Fashion Croquis Silhouette
+    document.getElementById('load-croquis-preset').addEventListener('click', () => {
+      refEmptyState.style.display = 'none';
+      refImageCanvas.width = 240;
+      refImageCanvas.height = 190;
+      refImgCtx.fillStyle = '#FFF8F0';
+      refImgCtx.fillRect(0, 0, 240, 190);
+
+      // Draw Stylized Fashion Croquis Figure
+      refImgCtx.save();
+      refImgCtx.strokeStyle = '#222222';
+      refImgCtx.fillStyle = '#FF007F';
+      refImgCtx.lineWidth = 2.5;
+      refImgCtx.lineCap = 'round';
+
+      // Head
+      refImgCtx.beginPath();
+      refImgCtx.ellipse(120, 28, 10, 14, 0, 0, Math.PI * 2);
+      refImgCtx.stroke();
+
+      // Neck & Torso
+      refImgCtx.beginPath();
+      refImgCtx.moveTo(120, 42);
+      refImgCtx.lineTo(120, 52);
+      refImgCtx.lineTo(105, 58); // Left shoulder
+      refImgCtx.lineTo(135, 58); // Right shoulder
+      refImgCtx.lineTo(125, 90); // Waist
+      refImgCtx.lineTo(115, 90);
+      refImgCtx.lineTo(105, 58);
+      refImgCtx.stroke();
+
+      // Pelvis / Hips
+      refImgCtx.beginPath();
+      refImgCtx.moveTo(115, 90);
+      refImgCtx.lineTo(110, 110);
+      refImgCtx.lineTo(130, 110);
+      refImgCtx.lineTo(125, 90);
+      refImgCtx.stroke();
+
+      // Legs
+      refImgCtx.beginPath();
+      refImgCtx.moveTo(114, 110);
+      refImgCtx.lineTo(112, 180);
+      refImgCtx.moveTo(126, 110);
+      refImgCtx.lineTo(128, 180);
+      refImgCtx.stroke();
+
+      // Fashion swatch swatches
+      const swatches = ['#FF007F', '#00F0FF', '#FFB800', '#39FF14', '#111111'];
+      swatches.forEach((col, i) => {
+        refImgCtx.fillStyle = col;
+        refImgCtx.fillRect(15 + i * 42, 165, 36, 18);
+        refImgCtx.strokeRect(15 + i * 42, 165, 36, 18);
+      });
+
+      refImgCtx.restore();
+      refStatusText.textContent = 'Fashion Croquis Reference • Click swatches to eyedrop';
+    });
+
+    // Preset: Color Harmony Swatches
+    document.getElementById('load-palette-preset').addEventListener('click', () => {
+      refEmptyState.style.display = 'none';
+      refImageCanvas.width = 240;
+      refImageCanvas.height = 190;
+
+      const palette = [
+        ['#FF007F', '#FF477E', '#FF70A6', '#FF97B7', '#FFC2D1'],
+        ['#00F0FF', '#38B6FF', '#5271FF', '#7000FF', '#9D00FF'],
+        ['#FFB800', '#FF9900', '#FF7700', '#FF5500', '#FF3300'],
+        ['#39FF14', '#00E676', '#00B0FF', '#651FFF', '#D500F9']
+      ];
+
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 5; c++) {
+          refImgCtx.fillStyle = palette[r][c];
+          refImgCtx.fillRect(c * 48, r * 47, 48, 47);
+          refImgCtx.strokeStyle = '#000000';
+          refImgCtx.strokeRect(c * 48, r * 47, 48, 47);
+        }
+      }
+      refStatusText.textContent = 'Arcade Color Palette • Click any block to sample color';
+    });
+
+    // Eyedropper on Reference Image Click
+    refImageCanvas.addEventListener('click', (e) => {
+      const rect = refImageCanvas.getBoundingClientRect();
+      const x = Math.floor(e.clientX - rect.left);
+      const y = Math.floor(e.clientY - rect.top);
+
+      try {
+        const pixel = refImgCtx.getImageData(x, y, 1, 1).data;
+        const hex = "#" + ((1 << 24) + (pixel[0] << 16) + (pixel[1] << 8) + pixel[2]).toString(16).slice(1).toUpperCase();
+        state.color = hex;
+        colorPicker.value = hex;
+        railColorDisk.style.background = hex;
+        updateTipPreview();
+        refStatusText.textContent = `Eyedropped: ${hex} (R:${pixel[0]} G:${pixel[1]} B:${pixel[2]})`;
+      } catch (err) {
+        console.warn("Eyedropper read error:", err);
+      }
+    });
+
+    // Canvas Minimap Overview
+    function updateMinimap() {
+      if (activeRefTab !== 'canvas' || refWindow.classList.contains('hidden')) return;
+      refMinimapCanvas.width = 260;
+      refMinimapCanvas.height = 180;
+      refMiniCtx.clearRect(0, 0, 260, 180);
+      refMiniCtx.fillStyle = '#FFFFFF';
+      refMiniCtx.fillRect(0, 0, 260, 180);
+
+      // Draw composite layers scaled down
+      refMiniCtx.drawImage(drawingCanvas, 0, 0, 260, 180);
+      refMiniCtx.strokeStyle = '#000000';
+      refMiniCtx.lineWidth = 2;
+      refMiniCtx.strokeRect(0, 0, 260, 180);
+    }
+
+    // Expose minimap updater to renderLayersComposite
+    window.updateReferenceMinimap = updateMinimap;
+
     // Initialization
     window.addEventListener('resize', resize);
     resize();
     selectTool('pencil');
     updateTipPreview();
 
-    console.log("⚡ ArcadeFlow 2D Pro Engine Loaded Successfully.");
+    console.log("⚡ ArcadeFlow 2D Pro Engine Loaded Successfully with Reference Companion.");
   })();
   </script>
 </body>
