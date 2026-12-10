@@ -370,6 +370,22 @@
       </div>
     </div>
 
+    <!-- Workspace Title & Shortcuts Legend (Outside Canvas) -->
+    <aside id="desk-shortcuts-card" class="desk-shortcuts-card">
+      <div class="desk-card-header">
+        <span>⚡ ARCADEFLOW 2D [PRO EDITION]</span>
+        <button id="toggle-shortcuts-btn" class="desk-card-min" title="Collapse / Expand Shortcuts">_</button>
+      </div>
+      <ul class="desk-shortcuts-list">
+        <li><b>• Hold E:</b> Quick-Eraser (releases to previous tool)</li>
+        <li><b>• Hold Z + Wheel/Drag:</b> Quick-Zoom &amp; Pan</li>
+        <li><b>• Tap Q / X:</b> Swap with previous tool</li>
+        <li><b>• Ctrl+Z / Ctrl+Y:</b> Undo / Redo</li>
+        <li><b>• Hold Space / Right-Click:</b> Radial HUD</li>
+        <li><b>• Left Rail:</b> Size, Opacity &amp; Color anytime</li>
+      </ul>
+    </aside>
+
     <!-- Canvas Dimensions & Zoom Indicator Pills -->
     <div class="viewport-status-group">
       <div id="canvas-dim-badge" class="status-pill" title="Click to Adjust Canvas Size">
@@ -662,9 +678,7 @@
         animationFrames = [layers];
       }
 
-      // If first load, draw welcome doodle onto Layer 1
-      if (undoStack.length === 0 && layers[0].buffer) {
-        drawWelcomeGraphic(layers[0].buffer.getContext('2d'));
+      if (undoStack.length === 0) {
         saveHistory();
       }
 
@@ -709,37 +723,6 @@
 
     function resize() {
       fitCanvasToViewport();
-    }
-
-    function drawWelcomeGraphic(targetCtx) {
-      targetCtx.save();
-      targetCtx.font = 'bold 22px Helvetica, Arial, sans-serif';
-      targetCtx.fillStyle = '#FF007F';
-      targetCtx.fillText('⚡ ARCADEFLOW 2D [PRO EDITION]', 80, 56);
-
-      targetCtx.font = '14px Helvetica, Arial, sans-serif';
-      targetCtx.fillStyle = '#555555';
-      targetCtx.fillText('• Hold E: Quick-Eraser (releases to previous tool)', 80, 88);
-      targetCtx.fillText('• Hold Z + Wheel: Quick-Zoom in/out', 80, 112);
-      targetCtx.fillText('• Tap Q: Swap with previous tool', 80, 136);
-      targetCtx.fillText('• Left Rail: Size, Opacity, Color always at your fingertips', 80, 160);
-
-      // Playful smile doodle
-      targetCtx.strokeStyle = '#111111';
-      targetCtx.lineWidth = 4;
-      targetCtx.lineCap = 'round';
-      targetCtx.beginPath();
-      targetCtx.arc(120, 230, 32, 0, Math.PI * 2);
-      targetCtx.stroke();
-      targetCtx.beginPath();
-      targetCtx.arc(110, 222, 4, 0, Math.PI * 2);
-      targetCtx.arc(130, 222, 4, 0, Math.PI * 2);
-      targetCtx.fillStyle = '#111111';
-      targetCtx.fill();
-      targetCtx.beginPath();
-      targetCtx.arc(120, 234, 14, 0.2 * Math.PI, 0.8 * Math.PI);
-      targetCtx.stroke();
-      targetCtx.restore();
     }
 
     function updateTransform() {
@@ -904,7 +887,7 @@
     }
 
     function startDraw(e) {
-      if (e.target && e.target.closest('#left-ergonomic-rail, #reference-window, .viewport-status-group, #hud-summon-btn, #shape-options-bar, #radial-hud')) {
+      if (e.target && e.target.closest('#left-ergonomic-rail, #reference-window, #desk-shortcuts-card, .viewport-status-group, #hud-summon-btn, #shape-options-bar, #radial-hud')) {
         return;
       }
       if (e.button === 2) {
@@ -2181,6 +2164,15 @@
     closeGalleryBtn.addEventListener('click', () => galleryModal.classList.add('hidden'));
     saveProjectBtn.addEventListener('click', saveCurrentProjectToGallery);
     newProjectBtn.addEventListener('click', createNewBlankProject);
+
+    const deskShortcutsCard = document.getElementById('desk-shortcuts-card');
+    const toggleShortcutsBtn = document.getElementById('toggle-shortcuts-btn');
+    if (toggleShortcutsBtn && deskShortcutsCard) {
+      toggleShortcutsBtn.addEventListener('click', () => {
+        const isCollapsed = deskShortcutsCard.classList.toggle('collapsed');
+        toggleShortcutsBtn.textContent = isCollapsed ? '+' : '_';
+      });
+    }
 
     // Initialization
     window.addEventListener('resize', resize);

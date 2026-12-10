@@ -375,6 +375,64 @@ body.grid-active #canvas-transform-wrapper {
   color: var(--accent-contrast);
 }
 
+/* Workspace Title & Shortcuts Legend (Outside Canvas on Desk) */
+.desk-shortcuts-card {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  max-width: 310px;
+  background: rgba(18, 5, 34, 0.9);
+  color: #FFFFFF;
+  border: 2px solid var(--accent-primary);
+  box-shadow: 4px 4px 0px #000000, var(--accent-glow);
+  border-radius: 6px;
+  padding: 8px 10px;
+  z-index: 20;
+  font-size: 0.66rem;
+  line-height: 1.45;
+  transition: transform 0.15s ease;
+}
+
+.desk-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 0.7rem;
+  color: var(--accent-primary);
+  letter-spacing: 0.4px;
+}
+
+.desk-card-min {
+  background: #000000;
+  color: #FFFFFF;
+  border: 1.5px solid var(--accent-primary);
+  border-radius: 3px;
+  width: 18px;
+  height: 18px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.desk-shortcuts-list {
+  list-style: none;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.22);
+  color: #E5E5F0;
+}
+
+.desk-shortcuts-list li b {
+  color: #FFFFFF;
+}
+
+.desk-shortcuts-card.collapsed .desk-shortcuts-list {
+  display: none;
+}
+
 /* ==========================================================================
    CANVAS SIZE MODAL & PROJECT GALLERY OVERLAY
    ========================================================================== */
